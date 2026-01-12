@@ -1,0 +1,199 @@
+.dashboard-container {
+  background: var(--white);
+  min-height: calc(100vh - 62px);
+  padding: 16px;
+}
+
+/* Header area */
+.header h2 {
+  margin: 0 0 4px 0;
+}
+.header p {
+  margin: 0;
+  color: #4b5563;
+}
+
+/* Header layout */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Dashboard logo on the header's right side */
+.dashboard-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 50%;
+  border: 1px solid var(--coffee-200);
+  background: var(--white);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+/* Toasts */
+.toast-container {
+  position: fixed;
+  right: 16px;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 280px;
+  max-width: 360px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--coffee-200);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+}
+.toast-info { background: var(--status-success-bg); color: var(--status-success-text); border-color: var(--status-success-border); }
+.toast-warning { background: var(--status-pending-bg); color: var(--status-pending-text); border-color: var(--status-pending-border); }
+.toast-success { background: var(--status-success-bg); color: var(--status-success-text); border-color: var(--status-success-border); }
+.toast-close {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Generic buttons used in dropdown */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.btn-secondary {
+  background: var(--coffee-100);
+  color: var(--coffee-800);
+}
+
+/* KPI cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.kpi-card {
+  background: var(--white);
+  border: 1px solid var(--coffee-200);
+  border-top: 4px solid var(--coffee-600);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.kpi-title {
+  font-size: 12px;
+  color: var(--coffee-700);
+}
+.kpi-value {
+  display: block;
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--coffee-800);
+}
+
+/* Middle panels */
+.middle-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.panel {
+  background: var(--white);
+  border: 1px solid var(--coffee-200);
+  border-top: 4px solid var(--coffee-600);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.panel-title {
+  font-weight: 700;
+  color: var(--coffee-800);
+  margin-bottom: 8px;
+}
+
+/* Bottom grid */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+
+/* Top products table */
+.top-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.top-table th,
+.top-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+.top-table thead th {
+  color: var(--coffee-700);
+  background: var(--coffee-50);
+  font-weight: 600;
+}
+.top-table tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+.top-table tbody tr:hover {
+  background: rgba(111, 78, 55, 0.06);
+}
+
+/* Recent activity */
+.activity-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.activity-list li {
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.activity-order {
+  color: var(--coffee-700);
+  font-weight: 600;
+}
+.muted {
+  color: #6b7280;
+}
+
+/* Recharts tooltip blue/white */
+.recharts-default-tooltip {
+  background: var(--white) !important;
+  border: 1px solid var(--coffee-200) !important;
+  border-radius: 8px !important;
+  color: #374151 !important;
+}
+
+/* Panel select controls themed to coffee */
+.panel select {
+  border: 1px solid var(--coffee-200);
+  background: var(--white);
+  color: var(--coffee-800);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.panel select:focus {
+  outline: none;
+  border-color: var(--coffee-600);
+  box-shadow: 0 0 0 3px rgba(111,78,55,0.15);
+}

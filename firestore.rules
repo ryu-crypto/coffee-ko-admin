@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helpers
+    function isAuthed() { return request.auth != null; }
+    function isAdminOrWhitelisted() {
+      return isAuthed() && (
+        request.auth.token.admin == true ||
+        // NEW: allow admins based on role document in Firestore
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin") ||
+        // Legacy fallbacks (replace these with your real admin identity if desired)
+        request.auth.token.email == "admin@example.com" ||
+        request.auth.uid == "REPLACE_WITH_ADMIN_UID"
+      );
+    }
+
+    // Inventory: allow authenticated users to perform stock-only updates
+    function isInventoryStockOnlyUpdate() {
+      let diff = request.resource.data.diff(resource.data);
+      return (
+        isAuthed() &&
+        diff.removedKeys().size() == 0 &&
+        diff.changedKeys().hasOnly(["stock"]) &&
+        // Permit merging when only 'stock' is present in payload
+        (diff.addedKeys().size() == 0 || diff.addedKeys().hasOnly(["stock"])) &&
+        ("stock" in request.resource.data) &&
+        (request.resource.data.stock is number)
+      );
+    }
+
+    // Inventory: allow authenticated safe detail updates (name/unit/reorder/type/cost only)
+    function isInventorySafeDetailsUpdate() {
+      let diff = request.resource.data.diff(resource.data);
+      let allowed = ["name","unit","reorderLevel","type","cost"];
+      return (
+        isAuthed() &&
+        diff.removedKeys().size() == 0 &&
+        diff.changedKeys().hasOnly(allowed) &&
+        (diff.addedKeys().size() == 0 || diff.addedKeys().hasOnly(allowed)) &&
+        (!("name" in request.resource.data) || (request.resource.data.name is string)) &&
+        (!("unit" in request.resource.data) || (request.resource.data.unit is string)) &&
+        (!("reorderLevel" in request.resource.data) || (request.resource.data.reorderLevel is number)) &&
+        (!("type" in request.resource.data) || (request.resource.data.type is string)) &&
+        (!("cost" in request.resource.data) || (request.resource.data.cost is number))
+      );
+    }
+
+    // Allow toggling a boolean 'recommended' field without requiring full product schema
+    function isProductRecommendedUpdate() {
+      let diff = request.resource.data.diff(resource.data);
+      return (
+        diff.removedKeys().size() == 0 &&
+        diff.changedKeys().hasOnly(["recommended"]) &&
+        diff.addedKeys().hasOnly(["recommended"]) &&
+        ("recommended" in request.resource.data) &&
+        (request.resource.data.recommended is bool)
+      );
+    }
+
+    // Allow limited status/timestamps/total updates from authenticated users
+    function isOrderStatusUpdate() {
+      let diff = request.resource.data.diff(resource.data);
+      return isAuthed() &&
+        diff.removedKeys().size() == 0 &&
+        diff.changedKeys().hasOnly(["status","updated_at","completed_at","total_price","cancelled_at"]) &&
+        diff.addedKeys().hasOnly(["status","updated_at","completed_at","total_price","cancelled_at"]) &&
+        request.resource.data.status is string &&
+        (!("total_price" in request.resource.data) || request.resource.data.total_price is number) &&
+        (!("completed_at" in request.resource.data) || request.resource.data.completed_at is string) &&
+        (!("updated_at" in request.resource.data) || request.resource.data.updated_at is string) &&
+        (!("cancelled_at" in request.resource.data) || request.resource.data.cancelled_at is string);
+    }
+
+    // Products: public read; admin/whitelist write; allow authed users to toggle 'recommended'
+    match /products/{id} {
+      allow read: if true;
+
+      // Strict validation for creates (admin/whitelist only)
+      allow create: if isAdminOrWhitelisted() && (
+        ("name" in request.resource.data && request.resource.data.name is string) &&
+        ("stock" in request.resource.data && request.resource.data.stock is number) &&
+        (
+          (
+            ("sizes" in request.resource.data) &&
+            (request.resource.data.sizes is map) &&
+            ("hot" in request.resource.data.sizes) &&
+            ("iced" in request.resource.data.sizes) &&
+            (request.resource.data.sizes.hot is map) &&
+            (request.resource.data.sizes.iced is map)
+          ) || (
+            ("price" in request.resource.data) &&
+            (request.resource.data.price is number)
+          )
+        ) &&
+        (!("category" in request.resource.data) || request.resource.data.category is string)
+      );
+
+      // Updates: allow admin unrestricted updates; also allow any authed user to toggle 'recommended'
+      allow update: if (
+        isAdminOrWhitelisted() ||
+        (isAuthed() && isProductRecommendedUpdate())
+      );
+
+      // Deletes: admin/whitelist only
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Menu: public read; admin/whitelist write
+    match /menu/{id} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null && (
+        request.auth.token.admin == true ||
+        request.auth.token.email == "admin@example.com" ||
+        request.auth.uid == "REPLACE_WITH_ADMIN_UID"
+      );
+    }
+
+    // Special offers: public read; writes restricted to admin/whitelist
+    match /special_offers/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdminOrWhitelisted();
+    }
+
+    // Inventory: authenticated read; admin/whitelist write
+    match /inventory/{id} {
+      // Allow reads for any authenticated user
+      allow read: if isAuthed();
+
+      // Create requires name and basic typing; allow for admin or any authed user
+      allow create: if (isAdminOrWhitelisted() || isAuthed()) && (
+        ("name" in request.resource.data && request.resource.data.name is string) &&
+        (!("stock" in request.resource.data) || request.resource.data.stock is number) &&
+        (!("unit" in request.resource.data) || request.resource.data.unit is string) &&
+        (!("reorderLevel" in request.resource.data) || request.resource.data.reorderLevel is number) &&
+        (!("type" in request.resource.data) || request.resource.data.type is string) &&
+        (!("cost" in request.resource.data) || request.resource.data.cost is number) &&
+        (!("createdAt" in request.resource.data) || request.resource.data.createdAt is string)
+      );
+
+      // Update: allow admin/whitelist unrestricted updates, and allow authed stock-only or safe detail updates
+      allow update: if (
+        (isAdminOrWhitelisted() && (
+          (!("name" in request.resource.data) || request.resource.data.name is string) &&
+          (!("stock" in request.resource.data) || request.resource.data.stock is number) &&
+          (!("unit" in request.resource.data) || request.resource.data.unit is string) &&
+          (!("reorderLevel" in request.resource.data) || request.resource.data.reorderLevel is number) &&
+          (!("type" in request.resource.data) || request.resource.data.type is string) &&
+          (!("cost" in request.resource.data) || request.resource.data.cost is number) &&
+          (!("createdAt" in request.resource.data) || request.resource.data.createdAt is string)
+        )) || isInventoryStockOnlyUpdate() || isInventorySafeDetailsUpdate()
+      );
+
+      // Deletes: admin/whitelist only
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Transactions: authenticated read; create allowed for authenticated; update/delete for admin/whitelist
+    match /transactions/{id} {
+      allow read: if isAuthed();
+      allow create: if isAuthed();
+      allow update, delete: if isAdminOrWhitelisted();
+    }
+
+    // Users: owner CRUD; admin/whitelist full access
+    match /users/{uid} {
+      allow read: if request.auth != null && (
+        request.auth.token.admin == true ||
+        request.auth.token.email == "admin@example.com" ||
+        request.auth.uid == "REPLACE_WITH_ADMIN_UID" ||
+        request.auth.uid == uid
+      );
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update, delete: if request.auth != null && (
+        request.auth.token.admin == true ||
+        request.auth.token.email == "admin@example.com" ||
+        request.auth.uid == "REPLACE_WITH_ADMIN_UID" ||
+        request.auth.uid == uid
+      );
+    }
+
+    // Orders at root: owner create; authed read; admin/whitelist update/delete
+    match /orders/{orderId} {
+      allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthed();
+      // Admins can update/delete everything; authed users can update status-related fields only
+      allow update: if isAdminOrWhitelisted() || isOrderStatusUpdate();
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Orders at root (uppercase variant): same permissions
+    match /Orders/{orderId} {
+      allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthed();
+      allow update: if isAdminOrWhitelisted() || isOrderStatusUpdate();
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Orders under users/{uid}/orders: same permissions
+    match /users/{uid}/orders/{orderId} {
+      allow create: if isAuthed() && request.auth.uid == uid && request.resource.data.userId == uid;
+      allow read: if isAuthed();
+      allow update: if isAdminOrWhitelisted() || isOrderStatusUpdate();
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Orders under users/{uid}/Orders (uppercase variant): same permissions
+    match /users/{uid}/Orders/{orderId} {
+      allow create: if isAuthed() && request.auth.uid == uid && request.resource.data.userId == uid;
+      allow read: if isAuthed();
+      allow update: if isAdminOrWhitelisted() || isOrderStatusUpdate();
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Collection-group reads of any subcollection named 'orders'
+    match /{path=**}/orders/{orderId} {
+      allow read: if isAuthed();
+      allow update: if isAdminOrWhitelisted() || isOrderStatusUpdate();
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Collection-group reads of any subcollection named 'Orders' (uppercase)
+    match /{path=**}/Orders/{orderId} {
+      allow read: if isAuthed();
+      allow update: if isAdminOrWhitelisted() || isOrderStatusUpdate();
+      allow delete: if isAdminOrWhitelisted();
+    }
+
+    // Deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

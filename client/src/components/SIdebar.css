@@ -1,0 +1,93 @@
+/* Sidebar - dark navy background with teal accents */
+.sidebar {
+  width: 250px;
+  background: var(--coffee-800) !important; /* deep navy */
+  color: var(--white);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100vh;
+  box-sizing: border-box;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Brand */
+.sidebar-logo {
+  text-align: center;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--white);
+}
+.sidebar-logo img {
+  height: 64px;
+  border-radius: 8px;
+}
+
+/* Menu */
+.sidebar-menu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.sidebar-menu li {
+  cursor: pointer;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  text-align: left;
+  border-radius: 8px; /* pill-ish */
+  font-weight: 500;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e5e7eb; /* light text */
+}
+.sidebar-menu li .menu-label {
+  flex: 1;
+}
+
+/* Hover: subtle teal tint */
+.sidebar-menu li:hover {
+  background-color: rgba(6, 182, 212, 0.18); /* teal tint */
+  color: var(--white);
+}
+
+/* Active: stronger teal pill + left accent bar */
+.sidebar-menu li.active {
+  background-color: rgba(6, 182, 212, 0.35);
+  color: var(--white);
+  border-left: 4px solid var(--blue-500);
+}
+
+/* Icons use white/teal for visibility */
+.sidebar-menu li svg {
+  color: var(--white);
+}
+.sidebar-menu li.active svg {
+  color: var(--white);
+}
+
+/* Logout button styled to stand out at bottom */
+.sidebar-logout {
+  margin-top: auto;
+  margin-bottom: 0;
+  padding: 12px;
+  width: 100%;
+  background: #581C1C; /* deep maroon like in screenshot */
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sidebar-logout:hover {
+  background: #7F1D1D; /* slightly brighter maroon on hover */
+}

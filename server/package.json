@@ -1,0 +1,19 @@
+{
+  "name": "coffee-ko-admin-backend",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "send:order": "node scripts/send-order.js",
+    "send:fruit-hotdog": "node scripts/send-and-complete.js",
+    "orders:cancel-pending": "node scripts/cancel-pending.js",
+    "orders:delete-all": "node scripts/delete-all-orders.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.18.2",
+    "firebase-admin": "^12.5.0",
+    "socket.io": "^4.7.2"
+  }
+}
